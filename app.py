@@ -251,6 +251,54 @@ def book_and_complete():
 
     return jsonify(result)
 
+# Define the endpoint to request a callback
+@app.route('/request_callback', methods=['POST'])
+def request_callback():
+    # Extract necessary data from the request
+    request_data = request.json
+    if not request_data:
+        return jsonify({'error': 'No request data provided'}), 400
+
+    print("--- request_callback", request_data)
+
+    try:
+        message_data = request_data.get('message', {})
+        tool_calls = message_data.get('toolCalls', [])
+        if not tool_calls:
+             return jsonify({'error': 'No tool calls found in request'}), 400
+
+        tool_call = tool_calls[0]
+        tool_call_id = tool_call.get('id')
+        arguments = tool_call.get("function", {}).get('arguments', {})
+
+        full_name = arguments.get('fullName')
+        phone_number = arguments.get('phoneNumber')
+        message = arguments.get('message', 'No message provided')
+
+        if not full_name or not phone_number:
+            return jsonify({'error': 'fullName and phoneNumber are required'}), 400
+
+        # Log the callback request
+        print(f"CALLBACK REQUEST: Name: {full_name}, Phone: {phone_number}, Message: {message}")
+
+        # Format the response as specified
+        result = {
+            "results": [
+                {
+                    "toolCallId": tool_call_id,
+                    "result": {
+                        "status": "success",
+                        "message": "Callback request received. Our team will contact you shortly."
+                    }
+                }
+            ]
+        }
+
+        return jsonify(result)
+    except Exception as e:
+        print(f"Error processing callback request: {e}")
+        return jsonify({'error': 'Internal server error processing callback request'}), 500
+
 
 if __name__ == '__main__':
     app.run(debug=True)
